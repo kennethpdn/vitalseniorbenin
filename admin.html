@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Administration — Vital Senior Bénin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <style>
+    body { padding-bottom: 40px; }
+    .admin-container { max-width: 960px; margin: 0 auto; padding: 20px 18px; }
+    .admin-card { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 20px; margin-bottom: 20px; box-shadow: var(--shadow-sm); }
+    .admin-tabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 10px; margin-bottom: 18px; }
+    .admin-tab { min-height: 48px; padding: 10px 16px; border-radius: var(--radius-sm); border: 1.5px solid var(--border); background: var(--white); font-weight: 700; color: var(--navy); white-space: nowrap; }
+    .admin-tab.is-active { background: var(--navy); color: var(--white); border-color: var(--navy); }
+    .form-grid { display: grid; gap: 14px; }
+    @media (min-width: 640px) { .form-grid--2 { grid-template-columns: 1fr 1fr; } }
+    label { display: block; font-weight: 700; font-size: 0.9rem; color: var(--navy); margin-bottom: 5px; }
+    input, select, textarea { width: 100%; min-height: 48px; padding: 10px 12px; border: 1.5px solid var(--border); border-radius: var(--radius-sm); font-family: inherit; font-size: 0.95rem; background: var(--white); }
+    textarea { min-height: 88px; resize: vertical; }
+    .alert-banner { padding: 14px 16px; border-radius: var(--radius-sm); margin-bottom: 16px; font-weight: 600; font-size: 0.92rem; }
+    .alert-warning { background: var(--warning-soft); color: #78350F; border: 1px solid #F59E0B; }
+    .alert-danger { background: var(--danger-soft); color: #7F1D1D; border: 1px solid #EF4444; }
+    .alert-success { background: var(--green-soft); color: var(--green-nature); border: 1px solid #81C784; }
+    .admin-list { display: grid; gap: 12px; }
+    .admin-item { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 14px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; background: var(--beige-soft); }
+    .admin-item--expiring { border-left: 5px solid #F59E0B; background: #FFFBEB; }
+    .admin-item--expired { border-left: 5px solid #EF4444; background: #FEF2F2; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .btn-danger { background: var(--danger); color: var(--white); }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner" style="max-width:960px;">
+      <strong style="color:var(--navy);font-family:var(--font-heading);">Vital Senior Bénin — Admin</strong>
+      <div class="header-actions">
+        <a href="index.html" class="icon-btn">Voir la boutique</a>
+        <button id="logout-btn" type="button" class="icon-btn hidden">Déconnexion</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="admin-container">
+    <!-- LOGIN -->
+    <section id="login-section" class="admin-card" style="max-width:460px;margin:40px auto;">
+      <h2>Connexion Administration</h2>
+      <p style="color:var(--text-muted);font-size:0.92rem;">Accès réservé à la gestion du catalogue, des lots/péremptions et des réglages WhatsApp.</p>
+      <form id="login-form" class="form-grid">
+        <div>
+          <label for="admin-password-input">Mot de passe</label>
+          <input id="admin-password-input" type="password" required placeholder="Entrez le mot de passe" />
+        </div>
+        <div id="login-error" class="alert-banner alert-danger hidden">Mot de passe incorrect.</div>
+        <button type="submit" class="btn btn-primary btn-full">Se connecter</button>
+      </form>
+      <p style="font-size:0.82rem;color:var(--text-muted);margin-top:12px;margin-bottom:0;">Mot de passe initial : <code>vital2026</code> (modifiable dans Réglages).</p>
+    </section>
+
+    <!-- DASHBOARD -->
+    <section id="dashboard-section" class="hidden">
+      <div id="expiry-alerts"></div>
+      <div id="save-toast" class="alert-banner alert-success hidden">Modifications enregistrées et publiées sur la boutique.</div>
+
+      <div class="admin-tabs" role="tablist">
+        <button type="button" class="admin-tab is-active" data-tab="products">Produits & Lots</button>
+        <button type="button" class="admin-tab" data-tab="offer">Offre & Promo</button>
+        <button type="button" class="admin-tab" data-tab="testimonials">Témoignages</button>
+        <button type="button" class="admin-tab" data-tab="faqs">FAQ</button>
+        <button type="button" class="admin-tab" data-tab="settings">WhatsApp & Réglages</button>
+      </div>
+
+      <!-- TAB: PRODUCTS -->
+      <div id="tab-products" class="tab-panel">
+        <div class="admin-card">
+          <h3 id="product-form-title">Ajouter un produit</h3>
+          <form id="product-form" class="form-grid">
+            <input type="hidden" id="prod-id" />
+            <div class="form-grid form-grid--2">
+              <div>
+                <label for="prod-name">Nom du produit</label>
+                <input id="prod-name" required placeholder="Ex: Magnésium Bisglycinate" />
+              </div>
+              <div>
+                <label for="prod-category">Catégorie / Besoin</label>
+                <select id="prod-category"></select>
+              </div>
+            </div>
+            <div class="form-grid form-grid--2">
+              <div>
+                <label for="prod-benefits">Bienfaits (3 mots)</label>
+                <input id="prod-benefits" required placeholder="Énergie • Sérénité • Muscles" />
+              </div>
+              <div>
+                <label for="prod-image">Photo (chemin ou URL)</label>
+                <input id="prod-image" value="assets/images/complexe-articulations.jpg" />
+              </div>
+            </div>
+            <div>
+              <label for="prod-description">Description</label>
+              <textarea id="prod-description" required></textarea>
+            </div>
+            <div class="form-grid form-grid--2">
+              <div>
+                <label for="prod-usage">Mode d'emploi</label>
+                <input id="prod-usage" placeholder="2 gélules par jour..." />
+              </div>
+              <div>
+                <label for="prod-composition">Composition</label>
+                <input id="prod-composition" placeholder="Ingrédients principaux..." />
+              </div>
+            </div>
+            <div class="form-grid form-grid--2">
+              <div>
+                <label for="prod-price">Prix normal (FCFA)</label>
+                <input id="prod-price" type="number" min="0" required />
+              </div>
+              <div>
+                <label for="prod-promo-price">Prix promotionnel (FCFA, optionnel)</label>
+                <input id="prod-promo-price" type="number" min="0" />
+              </div>
+            </div>
+            <div class="form-grid form-grid--2">
+              <div>
+                <label for="prod-status">Statut</label>
+                <select id="prod-status">
+                  <option value="disponible">Disponible</option>
+                  <option value="promotion">Promotion</option>
+                  <option value="rupture">Rupture</option>
+                </select>
+              </div>
+              <div>
+                <label for="prod-stock">Stock</label>
+                <input id="prod-stock" type="number" min="0" value="10" required />
+              </div>
+            </div>
+            <div class="form-grid form-grid--2">
+              <div>
+                <label for="prod-batch">Numéro de lot</label>
+                <input id="prod-batch" placeholder="LOT-VSB-2612" />
+              </div>
+              <div>
+                <label for="prod-expiry">Date de péremption</label>
+                <input id="prod-expiry" type="date" required />
+              </div>
+            </div>
+            <div>
+              <label style="display:flex;align-items:center;gap:10px;font-weight:600;">
+                <input id="prod-hide-expiry" type="checkbox" style="width:22px;min-height:22px;" checked />
+                Masquer automatiquement le produit après expiration (sinon afficher « Stock limité »)
+              </label>
+            </div>
+            <div class="btn-row">
+              <button type="submit" class="btn btn-whatsapp">Enregistrer le produit</button>
+              <button type="button" id="cancel-prod-edit" class="btn btn-outline hidden">Annuler</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="admin-card">
+          <h3>Catalogue actuel (<span id="prod-count">0</span>)</h3>
+          <div id="admin-products-list" class="admin-list"></div>
+        </div>
+      </div>
+
+      <!-- TAB: OFFER -->
+      <div id="tab-offer" class="tab-panel hidden">
+        <div class="admin-card">
+          <h3>Offre de lancement / Promotion</h3>
+          <form id="offer-form" class="form-grid">
+            <label style="display:flex;align-items:center;gap:10px;">
+              <input id="offer-enabled" type="checkbox" style="width:22px;min-height:22px;" />
+              Afficher le bloc offre sur la page de vente
+            </label>
+            <div class="form-grid form-grid--2">
+              <div>
+                <label for="offer-badge">Badge</label>
+                <input id="offer-badge" />
+              </div>
+              <div>
+                <label for="offer-title">Titre de l'offre</label>
+                <input id="offer-title" />
+              </div>
+            </div>
+            <div>
+              <label for="offer-desc">Description</label>
+              <textarea id="offer-desc"></textarea>
+            </div>
+            <div class="form-grid form-grid--2">
+              <div>
+                <label for="offer-regular">Prix barré (FCFA)</label>
+                <input id="offer-regular" type="number" min="0" />
+              </div>
+              <div>
+                <label for="offer-promo">Prix offre (FCFA)</label>
+                <input id="offer-promo" type="number" min="0" />
+              </div>
+            </div>
+            <div class="form-grid form-grid--2">
+              <div>
+                <label for="offer-start">Date de début</label>
+                <input id="offer-start" type="date" />
+              </div>
+              <div>
+                <label for="offer-end">Date de fin</label>
+                <input id="offer-end" type="date" />
+              </div>
+            </div>
+            <button type="submit" class="btn btn-whatsapp">Enregistrer l'offre</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- TAB: TESTIMONIALS -->
+      <div id="tab-testimonials" class="tab-panel hidden">
+        <div class="admin-card">
+          <h3>Ajouter un témoignage</h3>
+          <form id="testimonial-form" class="form-grid">
+            <div class="form-grid form-grid--2">
+              <div>
+                <label for="test-name">Prénom / Nom</label>
+                <input id="test-name" required placeholder="Ex: M. Koffi A." />
+              </div>
+              <div>
+                <label for="test-age">Âge (optionnel)</label>
+                <input id="test-age" placeholder="Ex: 52 ans" />
+              </div>
+            </div>
+            <div>
+              <label for="test-neighborhood">Quartier / Ville</label>
+              <input id="test-neighborhood" required placeholder="Ex: Akpakpa, Cotonou" />
+            </div>
+            <div>
+              <label for="test-text">Témoignage (sans promesse médicale)</label>
+              <textarea id="test-text" required></textarea>
+            </div>
+            <button type="submit" class="btn btn-whatsapp">Ajouter le témoignage</button>
+          </form>
+        </div>
+        <div class="admin-card">
+          <h3>Témoignages publiés</h3>
+          <div id="admin-testimonials-list" class="admin-list"></div>
+        </div>
+      </div>
+
+      <!-- TAB: FAQS -->
+      <div id="tab-faqs" class="tab-panel hidden">
+        <div class="admin-card">
+          <h3>Ajouter une question FAQ</h3>
+          <form id="faq-form" class="form-grid">
+            <div>
+              <label for="faq-q">Question</label>
+              <input id="faq-q" required />
+            </div>
+            <div>
+              <label for="faq-a">Réponse</label>
+              <textarea id="faq-a" required></textarea>
+            </div>
+            <button type="submit" class="btn btn-whatsapp">Ajouter à la FAQ</button>
+          </form>
+        </div>
+        <div class="admin-card">
+          <h3>Questions publiées</h3>
+          <div id="admin-faqs-list" class="admin-list"></div>
+        </div>
+      </div>
+
+      <!-- TAB: SETTINGS -->
+      <div id="tab-settings" class="tab-panel hidden">
+        <div class="admin-card">
+          <h3>Réglages WhatsApp & Boutique</h3>
+          <form id="settings-form" class="form-grid">
+            <div class="form-grid form-grid--2">
+              <div>
+                <label for="set-wa-number">Numéro WhatsApp (format international sans +)</label>
+                <input id="set-wa-number" required placeholder="2290197000000" />
+              </div>
+              <div>
+                <label for="set-phone-display">Téléphone affiché</label>
+                <input id="set-phone-display" required />
+              </div>
+            </div>
+            <div>
+              <label for="set-wa-template">Message WhatsApp prérempli (variables : {produit}, {quantite}, {prix})</label>
+              <textarea id="set-wa-template" required></textarea>
+            </div>
+            <div class="form-grid form-grid--2">
+              <div>
+                <label for="set-free-shipping">Seuil livraison gratuite (FCFA)</label>
+                <input id="set-free-shipping" type="number" min="0" required />
+              </div>
+              <div>
+                <label for="set-clients-text">Texte compteur clients</label>
+                <input id="set-clients-text" required />
+              </div>
+            </div>
+            <div>
+              <label for="set-zones">Zones de livraison</label>
+              <input id="set-zones" required />
+            </div>
+            <div>
+              <label for="set-password">Nouveau mot de passe Admin</label>
+              <input id="set-password" type="text" required />
+            </div>
+            <button type="submit" class="btn btn-whatsapp">Enregistrer les réglages</button>
+          </form>
+        </div>
+
+        <div class="admin-card">
+          <h3>Sauvegarde & Réinitialisation</h3>
+          <div class="btn-row">
+            <button type="button" id="export-json-btn" class="btn btn-outline btn-sm">Exporter JSON</button>
+            <button type="button" id="reset-store-btn" class="btn btn-danger btn-sm">Réinitialiser les données par défaut</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/store.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>
